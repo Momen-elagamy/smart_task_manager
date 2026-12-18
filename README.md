@@ -1,5 +1,13 @@
 # Smart Task Manager
 
+> **Live demo:** <https://momenelagamy.pythonanywhere.com>
+>
+> Demo login - Email: `demo@demo.com` | Password: `Demo1234!`
+>
+> Seeded with realistic data so every page has something to show.
+
+
+
 A Django project for managing projects and tasks with a REST API, a server-rendered web UI, team chat models and an optional AI assistant.
 
 ## What is in the code
