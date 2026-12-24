@@ -249,7 +249,7 @@ class CommentAPITest(APITestCase):
             'task': self.task.id
         }
         
-        response = self.client.post('/api/tasks/comments/', data)
+        response = self.client.post('/api/comments/', data)
         self.assertEqual(response.status_code, status.HTTP_201_CREATED)
         
         # Check comment was created
@@ -266,7 +266,7 @@ class CommentAPITest(APITestCase):
             'task': self.task.id
         }
         
-        response = self.client.post('/api/tasks/comments/', data)
+        response = self.client.post('/api/comments/', data)
         self.assertEqual(response.status_code, status.HTTP_201_CREATED)
     
     def test_create_comment_with_mentions(self):
@@ -278,7 +278,7 @@ class CommentAPITest(APITestCase):
             'task': self.task.id
         }
         
-        response = self.client.post('/api/tasks/comments/', data)
+        response = self.client.post('/api/comments/', data)
         self.assertEqual(response.status_code, status.HTTP_201_CREATED)
         
         # Check notification was created
@@ -295,9 +295,9 @@ class CommentAPITest(APITestCase):
             'task': self.task.id
         }
         
-        response = self.client.post('/api/tasks/comments/', data)
+        response = self.client.post('/api/comments/', data)
         # This should work for read access, but let's test the queryset filtering
-        response = self.client.get('/api/tasks/comments/')
+        response = self.client.get('/api/comments/')
         self.assertEqual(response.status_code, status.HTTP_200_OK)
 
 
@@ -350,7 +350,7 @@ class AttachmentAPITest(APITestCase):
             'task': self.task.id
         }
         
-        response = self.client.post('/api/tasks/attachments/', data, format='multipart')
+        response = self.client.post('/api/attachments/', data, format='multipart')
         self.assertEqual(response.status_code, status.HTTP_201_CREATED)
         
         # Check attachment was created
@@ -375,7 +375,7 @@ class AttachmentAPITest(APITestCase):
             'task': self.task.id
         }
         
-        response = self.client.post('/api/tasks/attachments/', data, format='multipart')
+        response = self.client.post('/api/attachments/', data, format='multipart')
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
     
     def test_upload_large_file(self):
@@ -395,7 +395,7 @@ class AttachmentAPITest(APITestCase):
             'task': self.task.id
         }
         
-        response = self.client.post('/api/tasks/attachments/', data, format='multipart')
+        response = self.client.post('/api/attachments/', data, format='multipart')
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
     
     def test_attachment_permissions(self):
@@ -415,7 +415,7 @@ class AttachmentAPITest(APITestCase):
             'task': self.task.id
         }
         
-        response = self.client.post('/api/tasks/attachments/', data, format='multipart')
+        response = self.client.post('/api/attachments/', data, format='multipart')
         self.assertEqual(response.status_code, status.HTTP_201_CREATED)
     
     def test_attachment_filtering(self):
@@ -440,12 +440,12 @@ class AttachmentAPITest(APITestCase):
         )
         
         # Test images endpoint
-        response = self.client.get('/api/tasks/attachments/images/')
+        response = self.client.get('/api/attachments/images/')
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.assertEqual(len(response.data), 1)
         
         # Test documents endpoint
-        response = self.client.get('/api/tasks/attachments/documents/')
+        response = self.client.get('/api/attachments/documents/')
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.assertEqual(len(response.data), 0)  # No documents
 

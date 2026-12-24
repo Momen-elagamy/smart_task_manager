@@ -1,3 +1,5 @@
+import mimetypes
+import os
 import uuid
 from django.db import models
 from django.conf import settings
@@ -8,9 +10,8 @@ from django.utils import timezone
 
 
 def validate_file_size(value):
-    """Validate file size is under 10MB"""
-    limit = 10 * 1024 * 1024  # 10MB
-    if value.size > limit:
+    """Validate file size is under the Attachment.MAX_FILE_SIZE limit (10MB)"""
+    if value.size > Attachment.MAX_FILE_SIZE:
         raise ValidationError('File size cannot exceed 10MB.')
 
 
@@ -87,6 +88,16 @@ class Comment(models.Model):
     def __str__(self):
         return f"Comment by {self.author} on {self.task}"
 
+    def save(self, *args, **kwargs):
+        """Mark a comment as edited whenever an existing comment's content is saved."""
+        update_fields = kwargs.get('update_fields')
+        if not self._state.adding and (update_fields is None or 'content' in update_fields):
+            self.edited = True
+            self.edited_at = timezone.now()
+            if update_fields is not None:
+                kwargs['update_fields'] = set(update_fields) | {'edited', 'edited_at'}
+        super().save(*args, **kwargs)
+
     def mark_edited(self):
         self.edited = True
         self.edited_at = timezone.now()
@@ -94,12 +105,17 @@ class Comment(models.Model):
 
 
 class Attachment(models.Model):
+    # Single source of truth for the upload limits: tasks/validators.py reads
+    # these when validating attachments submitted through the API.
+    MAX_FILE_SIZE = 10 * 1024 * 1024  # 10MB
+    ALLOWED_EXTENSIONS = ['png', 'jpg', 'jpeg', 'pdf', 'txt', 'docx', 'doc', 'zip', 'xlsx', 'xls']
+
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     task = models.ForeignKey(Task, related_name='attachments', on_delete=models.CASCADE)
     file = models.FileField(
         upload_to='task_attachments/',
         validators=[
-            FileExtensionValidator(allowed_extensions=['png','jpg','jpeg','pdf','txt','docx','doc','zip','xlsx','xls']),
+            FileExtensionValidator(allowed_extensions=ALLOWED_EXTENSIONS),
             validate_file_size,
             validate_file_extension_secure
         ]
@@ -117,6 +133,19 @@ class Attachment(models.Model):
 
     def __str__(self):
         return f"Attachment for {self.task}"
+
+    def save(self, *args, **kwargs):
+        """Fill in the file metadata the API does not ask the client for."""
+        if self.file and self._state.adding:
+            if not self.original_filename:
+                self.original_filename = os.path.basename(self.file.name)[:255]
+            if not self.mime_type:
+                self.mime_type = (
+                    mimetypes.guess_type(self.file.name)[0] or 'application/octet-stream'
+                )[:100]
+            if not self.size:
+                self.size = self.file.size
+        super().save(*args, **kwargs)
 
     @property
     def file_size_mb(self):
